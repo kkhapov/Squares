@@ -5,6 +5,10 @@ import { Color } from '../../state/color'
 import type { Table as TableModel } from '../../state/table'
 import ProposedObjectsView from '../ProposedObjectsView/ProposedObjectsView.tsx'
 import Panel from './../common/Panel/Panel'
+import Header from '../common/Header/Header'
+import Footer from '../common/Footer/Footer'
+import Players from '../common/Players/Players'
+import './Game.css'
 
 const cellSize = 64
 
@@ -181,7 +185,8 @@ function Game() {
   }, [getPlacement, pointerId])
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'row' }}>
+    <div className="game">
+      <Header />
       <Panel>
         <ProposedObjectsView
           tables={proposedTables}
@@ -189,13 +194,16 @@ function Game() {
         />
       </Panel>
       <Panel>
-        <TableView
-          table={table}
-          cellSize={cellSize}
-          tableRef={tableElementRef}
-          preview={draggedObject?.placement}
-        />
+        <div className="game__board">
+          <TableView
+            table={table}
+            cellSize={cellSize}
+            tableRef={tableElementRef}
+            preview={draggedObject?.placement}
+          />
+        </div>
       </Panel>
+      <Players />
       {draggedObject && !draggedObject.placement && (
         <div
           aria-hidden="true"
@@ -210,6 +218,7 @@ function Game() {
           <TableView table={draggedObject.table} cellSize={cellSize} />
         </div>
       )}
+      <Footer />
     </div>
   )
 }
