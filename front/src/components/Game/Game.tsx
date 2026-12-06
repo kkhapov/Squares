@@ -11,6 +11,9 @@ import TurnIndicator from '../common/TurnIndicator/TurnIndicator'
 import './Game.css'
 
 const cellSize = 64
+const deckSize = 3
+
+type PlayerColor = Color.Red | Color.Blue
 
 interface TablePosition {
   table: TableModel
@@ -20,6 +23,7 @@ interface TablePosition {
 
 interface DraggedObject {
   table: TableModel
+  index: number
   pointerId: number
   clientX: number
   clientY: number
@@ -42,18 +46,28 @@ function recolorTable(table: TableModel, color: Color): TableModel {
   }
 }
 
-function generateProposedTables(): TableModel[] {
-  return [
-    generateEmptyTable(1, 3),
-    generateEmptyTable(2, 2),
-    generateEmptyTable(1, 1),
-  ]
+function randomSize(): number {
+  return 1 + Math.floor(Math.random() * 4)
+}
+
+function generateObject(): TableModel {
+  return generateEmptyTable(randomSize(), randomSize())
+}
+
+function generateDeck(): TableModel[] {
+  return Array.from({ length: deckSize }, () => generateObject())
 }
 
 function Game() {
   const [table, setTable] = useState(() => generateEmptyTable(10, 10))
-  const [currentPlayer, setCurrentPlayer] = useState<Color>(Color.Red)
-  const [proposedTables] = useState(generateProposedTables)
+  const [currentPlayer, setCurrentPlayer] =
+    useState<PlayerColor>(Color.Red)
+  const [decks, setDecks] = useState<Record<PlayerColor, TableModel[]>>(
+    () => ({
+      [Color.Red]: generateDeck(),
+      [Color.Blue]: generateDeck(),
+    }),
+  )
   const [draggedObject, setDraggedObject] = useState<DraggedObject | null>(null)
   const tableElementRef = useRef<HTMLDivElement>(null)
   const activeDragRef = useRef<DraggedObject | null>(null)
@@ -97,6 +111,7 @@ function Game() {
 
   function startDragging(
     sourceTable: TableModel,
+    sourceIndex: number,
     event: ReactPointerEvent<HTMLDivElement>,
   ) {
     if (event.button !== 0) return
@@ -109,6 +124,7 @@ function Game() {
     }
     const drag: DraggedObject = {
       table: draggedTable,
+      index: sourceIndex,
       pointerId: event.pointerId,
       clientX: event.clientX,
       clientY: event.clientY,
@@ -165,6 +181,12 @@ function Game() {
               }),
             ),
           }))
+          setDecks((existingDecks) => ({
+            ...existingDecks,
+            [currentPlayer]: existingDecks[currentPlayer].map((item, index) =>
+              index === current.index ? generateObject() : item,
+            ),
+          }))
           setCurrentPlayer((player) =>
             player === Color.Red ? Color.Blue : Color.Red,
           )
@@ -192,14 +214,14 @@ function Game() {
       window.removeEventListener('pointerup', handlePointerUp)
       window.removeEventListener('pointercancel', handlePointerCancel)
     }
-  }, [getPlacement, pointerId])
+  }, [getPlacement, pointerId, currentPlayer])
 
   return (
     <div className="game" data-turn={Color[currentPlayer].toLowerCase()}>
       <Header />
       <Panel>
         <ProposedObjectsView
-          tables={proposedTables}
+          tables={decks[currentPlayer]}
           color={Color[currentPlayer]}
           onDragStart={startDragging}
         />

@@ -6,7 +6,11 @@ export interface ProposedObjectsViewProps {
   tables: Table[]
   color: string
   gap?: number
-  onDragStart: (table: Table, event: ReactPointerEvent<HTMLDivElement>) => void
+  onDragStart: (
+    table: Table,
+    index: number,
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => void
 }
 
 function ProposedObjectsView({
@@ -20,7 +24,7 @@ function ProposedObjectsView({
       {tables.map((table, tableIndex) => (
         <div
           key={tableIndex}
-          onPointerDown={(event) => onDragStart(table, event)}
+          onPointerDown={(event) => onDragStart(table, tableIndex, event)}
           style={{ width: 'fit-content', touchAction: 'none' }}
         >
           <TableView table={table} cellSize={32} color={color} />
