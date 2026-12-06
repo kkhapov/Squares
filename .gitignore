@@ -1,0 +1,141 @@
+# ============================================================
+#  Squares — .gitignore
+#  front/            React 19 + TypeScript + Vite + ESLint
+#  SquaresBackend/   ASP.NET Core (net11.0), Rider
+# ============================================================
+
+# ------------------------------------------------------------
+# .NET / ASP.NET Core — сборка и артефакты
+# ------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+*.binlog
+*.lscache
+*.cache
+.TestResults/
+[Tt]est[Rr]esult*/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage*.xml
+
+# .NET / MSBuild — пользовательские и временные файлы
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+*.sln.iml
+*.userprefs
+*.tmp_proj
+*_wpftmp.csproj
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+/packages/
+project.lock.json
+project.assets.json
+*.nuget.props
+*.nuget.targets
+
+# Visual Studio
+.vs/
+
+# ReSharper / dotCover / NCrunch
+_ReSharper*/
+_ReSharper.Caches/
+*.DotCover
+*.ncrunch*
+
+# ------------------------------------------------------------
+# JetBrains IDE: Rider, WebStorm, IntelliJ IDEA
+# (в .idea/ лежат локальные настройки воркспейса, их не коммитим)
+# ------------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# персональные настройки решения Rider (общие *.DotSettings — коммитятся)
+*.DotSettings.user
+
+# ------------------------------------------------------------
+# Node.js / React / Vite / TypeScript
+# ------------------------------------------------------------
+node_modules/
+.pnpm-store/
+.yarn/*
+!.yarn/releases/
+!.yarn/plugins/
+!.yarn/versions/
+
+# результаты сборки
+dist/
+dist-ssr/
+build/
+.vite/
+*.tsbuildinfo
+.eslintcache
+
+# тесты и покрытие
+coverage/
+.nyc_output/
+
+# логи пакетных менеджеров
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ------------------------------------------------------------
+# Переменные окружения и локальные секреты
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local
+
+# локальные настройки ASP.NET Core (User Secrets хранятся вне репозитория)
+appsettings.local.json
+appsettings.*.local.json
+
+# ------------------------------------------------------------
+# ОС
+# ------------------------------------------------------------
+.DS_Store
+.Trashes
+.Spotlight-V100
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ------------------------------------------------------------
+# Прочее
+# ------------------------------------------------------------
+logs/
+*.log
+*.orig
+*.rej
+*.tmp
+*.bak
+.history/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# ------------------------------------------------------------
+# Осознанно НЕ игнорируется (не добавлять сюда без причины):
+#   package-lock.json / pnpm-lock.yaml — фиксируют версии зависимостей;
+#   *.sln, *.csproj, launchSettings.json, appsettings.json — часть проекта;
+#   *.DotSettings (без .user) — общие настройки команды в Rider;
+#   front/.gitignore — правила для фронтенда (дублирует часть корневых).
+# ------------------------------------------------------------
