@@ -14,16 +14,17 @@ export interface TableProps {
   cellSize: number
   preview?: TablePreview | null
   tableRef?: Ref<HTMLDivElement>
+  color?: string
 }
 
-function renderCells(table: Table, cellSize: number) {
+function renderCells(table: Table, cellSize: number, color?: string) {
   return table.cells.map((row, rowIndex) =>
     row.map((cell, columnIndex) => (
       <Square
         key={`${rowIndex}-${columnIndex}`}
         height={cellSize}
         width={cellSize}
-        color={Color[cell.color]}
+        color={color ?? Color[cell.color]}
       />
     )),
   )
@@ -46,7 +47,7 @@ function renderGridOverlay(cellSize: number) {
   )
 }
 
-function renderGrid(table: Table, cellSize: number) {
+function renderGrid(table: Table, cellSize: number, color?: string) {
   return (
     <div
       style={{
@@ -54,12 +55,16 @@ function renderGrid(table: Table, cellSize: number) {
         gridTemplateColumns: `repeat(${table.cells[0]?.length ?? 0}, ${cellSize}px)`,
       }}
     >
-      {renderCells(table, cellSize)}
+      {renderCells(table, cellSize, color)}
     </div>
   )
 }
 
-function renderPreview(placement: TablePreview, cellSize: number) {
+function renderPreview(
+  placement: TablePreview,
+  cellSize: number,
+  color?: string,
+) {
   return (
     <div
       style={{
@@ -69,7 +74,11 @@ function renderPreview(placement: TablePreview, cellSize: number) {
         pointerEvents: 'none',
       }}
     >
-      <TableView table={placement.table} cellSize={cellSize} />
+      <TableView
+        table={placement.table}
+        cellSize={cellSize}
+        color={color}
+      />
     </div>
   )
 }
@@ -79,6 +88,7 @@ function TableView({
   cellSize,
   preview,
   tableRef,
+  color,
 }: TableProps) {
   return (
     <div
@@ -88,8 +98,8 @@ function TableView({
         width: 'fit-content',
       }}
     >
-      {renderGrid(table, cellSize)}
-      {preview && renderPreview(preview, cellSize)}
+      {renderGrid(table, cellSize, color)}
+      {preview && renderPreview(preview, cellSize, color)}
       {renderGridOverlay(cellSize)}
     </div>
   )

@@ -7,7 +7,7 @@ import ProposedObjectsView from '../ProposedObjectsView/ProposedObjectsView.tsx'
 import Panel from './../common/Panel/Panel'
 import Header from '../common/Header/Header'
 import Footer from '../common/Footer/Footer'
-import Players from '../common/Players/Players'
+import TurnIndicator from '../common/TurnIndicator/TurnIndicator'
 import './Game.css'
 
 const cellSize = 64
@@ -28,24 +28,31 @@ interface DraggedObject {
   placement: TablePosition | null
 }
 
-function generateRandomTable(n: number, m: number): TableModel {
-  const colors = [Color.Red, Color.Blue]
-
+function generateEmptyTable(n: number, m: number): TableModel {
   return {
     cells: Array.from({ length: n }, () =>
-      Array.from({ length: m }, () => ({
-        color: colors[Math.floor(Math.random() * colors.length)],
-      })),
+      Array.from({ length: m }, () => ({ color: Color.White })),
     ),
   }
 }
 
+function recolorTable(table: TableModel, color: Color): TableModel {
+  return {
+    cells: table.cells.map((row) => row.map(() => ({ color }))),
+  }
+}
+
 function generateProposedTables(): TableModel[] {
-  return [generateRandomTable(1, 3), generateRandomTable(2, 2)]
+  return [
+    generateEmptyTable(1, 3),
+    generateEmptyTable(2, 2),
+    generateEmptyTable(1, 1),
+  ]
 }
 
 function Game() {
-  const [table, setTable] = useState(() => generateRandomTable(10, 10))
+  const [table, setTable] = useState(() => generateEmptyTable(10, 10))
+  const [currentPlayer, setCurrentPlayer] = useState<Color>(Color.Red)
   const [proposedTables] = useState(generateProposedTables)
   const [draggedObject, setDraggedObject] = useState<DraggedObject | null>(null)
   const tableElementRef = useRef<HTMLDivElement>(null)
@@ -85,8 +92,8 @@ function Game() {
       return null
     }
 
-    return { table: dragged.table, row, column }
-  }, [table])
+    return { table: recolorTable(dragged.table, currentPlayer), row, column }
+  }, [table, currentPlayer])
 
   function startDragging(
     sourceTable: TableModel,
@@ -158,6 +165,9 @@ function Game() {
               }),
             ),
           }))
+          setCurrentPlayer((player) =>
+            player === Color.Red ? Color.Blue : Color.Red,
+          )
         }
       }
 
@@ -185,11 +195,12 @@ function Game() {
   }, [getPlacement, pointerId])
 
   return (
-    <div className="game">
+    <div className="game" data-turn={Color[currentPlayer].toLowerCase()}>
       <Header />
       <Panel>
         <ProposedObjectsView
           tables={proposedTables}
+          color={Color[currentPlayer]}
           onDragStart={startDragging}
         />
       </Panel>
@@ -203,7 +214,7 @@ function Game() {
           />
         </div>
       </Panel>
-      <Players />
+      <TurnIndicator currentPlayer={currentPlayer} />
       {draggedObject && !draggedObject.placement && (
         <div
           aria-hidden="true"
@@ -215,7 +226,11 @@ function Game() {
             pointerEvents: 'none',
           }}
         >
-          <TableView table={draggedObject.table} cellSize={cellSize} />
+          <TableView
+            table={draggedObject.table}
+            cellSize={cellSize}
+            color={Color[currentPlayer]}
+          />
         </div>
       )}
       <Footer />

@@ -4,12 +4,14 @@ import TableView from '../TableView/TableView.tsx'
 
 export interface ProposedObjectsViewProps {
   tables: Table[]
+  color: string
   gap?: number
   onDragStart: (table: Table, event: ReactPointerEvent<HTMLDivElement>) => void
 }
 
 function ProposedObjectsView({
   tables,
+  color,
   gap = 16,
   onDragStart,
 }: ProposedObjectsViewProps) {
@@ -21,7 +23,7 @@ function ProposedObjectsView({
           onPointerDown={(event) => onDragStart(table, event)}
           style={{ width: 'fit-content', touchAction: 'none' }}
         >
-          <TableView table={table} cellSize={32} />
+          <TableView table={table} cellSize={32} color={color} />
         </div>
       ))}
     </div>
