@@ -8,12 +8,11 @@ import Panel from './../common/Panel/Panel'
 import Header from '../common/Header/Header'
 import Footer from '../common/Footer/Footer'
 import TurnIndicator from '../common/TurnIndicator/TurnIndicator'
+import { createGameState, generateObject, recolorTable } from '../../state/gameState.ts'
+import type { GameState } from '../../state/gameState.ts'
 import './Game.css'
 
 const cellSize = 64
-const deckSize = 3
-
-type PlayerColor = Color.Red | Color.Blue
 
 interface TablePosition {
   table: TableModel
@@ -32,42 +31,31 @@ interface DraggedObject {
   placement: TablePosition | null
 }
 
-function generateEmptyTable(n: number, m: number): TableModel {
+function placeObject(board: TableModel, placement: TablePosition): TableModel {
   return {
-    cells: Array.from({ length: n }, () =>
-      Array.from({ length: m }, () => ({ color: Color.White })),
+    cells: board.cells.map((row, rowIndex) =>
+      row.map((cell, columnIndex) => {
+        const objectRow = rowIndex - placement.row
+        const objectColumn = columnIndex - placement.column
+
+        if (
+          objectRow < 0 ||
+          objectRow >= placement.table.cells.length ||
+          objectColumn < 0 ||
+          objectColumn >= (placement.table.cells[objectRow]?.length ?? 0)
+        ) {
+          return cell
+        }
+
+        return { ...placement.table.cells[objectRow][objectColumn] }
+      }),
     ),
   }
 }
 
-function recolorTable(table: TableModel, color: Color): TableModel {
-  return {
-    cells: table.cells.map((row) => row.map(() => ({ color }))),
-  }
-}
-
-function randomSize(): number {
-  return 1 + Math.floor(Math.random() * 4)
-}
-
-function generateObject(): TableModel {
-  return generateEmptyTable(randomSize(), randomSize())
-}
-
-function generateDeck(): TableModel[] {
-  return Array.from({ length: deckSize }, () => generateObject())
-}
-
 function Game() {
-  const [table, setTable] = useState(() => generateEmptyTable(10, 10))
-  const [currentPlayer, setCurrentPlayer] =
-    useState<PlayerColor>(Color.Red)
-  const [decks, setDecks] = useState<Record<PlayerColor, TableModel[]>>(
-    () => ({
-      [Color.Red]: generateDeck(),
-      [Color.Blue]: generateDeck(),
-    }),
-  )
+  const [gameState, setGameState] = useState<GameState>(createGameState)
+  const { table, currentPlayer, decks } = gameState
   const [draggedObject, setDraggedObject] = useState<DraggedObject | null>(null)
   const tableElementRef = useRef<HTMLDivElement>(null)
   const activeDragRef = useRef<DraggedObject | null>(null)
@@ -162,34 +150,25 @@ function Game() {
       if (shouldPlace) {
         const placement = getPlacement(current, event.clientX, event.clientY)
         if (placement) {
-          setTable((existingTable) => ({
-            cells: existingTable.cells.map((row, rowIndex) =>
-              row.map((cell, columnIndex) => {
-                const objectRow = rowIndex - placement.row
-                const objectColumn = columnIndex - placement.column
+          const newObject = generateObject()
 
-                if (
-                  objectRow < 0 ||
-                  objectRow >= placement.table.cells.length ||
-                  objectColumn < 0 ||
-                  objectColumn >= (placement.table.cells[objectRow]?.length ?? 0)
-                ) {
-                  return cell
-                }
+          setGameState((state) => {
+            const nextPlayer =
+              state.currentPlayer === Color.Red ? Color.Blue : Color.Red
 
-                return { ...placement.table.cells[objectRow][objectColumn] }
-              }),
-            ),
-          }))
-          setDecks((existingDecks) => ({
-            ...existingDecks,
-            [currentPlayer]: existingDecks[currentPlayer].map((item, index) =>
-              index === current.index ? generateObject() : item,
-            ),
-          }))
-          setCurrentPlayer((player) =>
-            player === Color.Red ? Color.Blue : Color.Red,
-          )
+            return {
+              ...state,
+              table: placeObject(state.table, placement),
+              currentPlayer: nextPlayer,
+              decks: {
+                ...state.decks,
+                [state.currentPlayer]: state.decks[state.currentPlayer].map(
+                  (item, index) =>
+                    index === current.index ? newObject : item,
+                ),
+              },
+            }
+          })
         }
       }
 
@@ -214,7 +193,7 @@ function Game() {
       window.removeEventListener('pointerup', handlePointerUp)
       window.removeEventListener('pointercancel', handlePointerCancel)
     }
-  }, [getPlacement, pointerId, currentPlayer])
+  }, [getPlacement, pointerId])
 
   return (
     <div className="game" data-turn={Color[currentPlayer].toLowerCase()}>
