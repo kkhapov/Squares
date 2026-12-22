@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using SquaresBackend;
 
 #nullable disable
 
@@ -16,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222095151_InitialCreate";
+    public override string LastMigrationId => "20261222103649_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,7 +37,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("DisplayName")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
                     .HasColumnName("display_name");
 
                 b.Property<bool>("IsGuest")
@@ -53,11 +55,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("SquaresBackend.Entities.Game", b =>
             {
                 b.Property<string>("Id")
-                    .HasColumnType("text")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("id");
 
                 b.Property<string>("Description")
-                    .HasColumnType("text")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
                     .HasColumnName("description");
 
                 b.Property<bool>("IsActive")
@@ -80,7 +84,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
                     .HasColumnName("title");
 
                 b.HasKey("Id");
@@ -102,7 +107,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("GameId")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("game_id");
 
                 b.Property<JsonDocument>("GameState")
@@ -115,7 +121,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Status")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("text")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
                     .HasDefaultValue("waiting")
                     .HasColumnName("status");
 

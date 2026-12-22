@@ -6,14 +6,15 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using SquaresBackend;
 
 #nullable disable
 
 namespace SquaresBackend.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261222095151_InitialCreate")]
-partial class _20261222095151_InitialCreate
+[Migration("20261222103649_InitialCreate")]
+partial class _20261222103649_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -34,7 +35,8 @@ partial class _20261222095151_InitialCreate
 
                 b.Property<string>("DisplayName")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
                     .HasColumnName("display_name");
 
                 b.Property<bool>("IsGuest")
@@ -51,11 +53,13 @@ partial class _20261222095151_InitialCreate
         modelBuilder.Entity("SquaresBackend.Entities.Game", b =>
             {
                 b.Property<string>("Id")
-                    .HasColumnType("text")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("id");
 
                 b.Property<string>("Description")
-                    .HasColumnType("text")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
                     .HasColumnName("description");
 
                 b.Property<bool>("IsActive")
@@ -78,7 +82,8 @@ partial class _20261222095151_InitialCreate
 
                 b.Property<string>("Title")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
                     .HasColumnName("title");
 
                 b.HasKey("Id");
@@ -100,7 +105,8 @@ partial class _20261222095151_InitialCreate
 
                 b.Property<string>("GameId")
                     .IsRequired()
-                    .HasColumnType("text")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
                     .HasColumnName("game_id");
 
                 b.Property<JsonDocument>("GameState")
@@ -113,7 +119,8 @@ partial class _20261222095151_InitialCreate
                 b.Property<string>("Status")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("text")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
                     .HasDefaultValue("waiting")
                     .HasColumnName("status");
 

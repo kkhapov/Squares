@@ -22,16 +22,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.Property(game => game.Id)
                 .HasColumnName("id")
-                .HasColumnType("text");
+                .HasMaxLength(64);
 
             entity.Property(game => game.Title)
                 .HasColumnName("title")
-                .HasColumnType("text")
+                .HasMaxLength(200)
                 .IsRequired();
 
             entity.Property(game => game.Description)
                 .HasColumnName("description")
-                .HasColumnType("text");
+                .HasMaxLength(2000);
 
             entity.Property(game => game.MinPlayers)
                 .HasColumnName("min_players")
@@ -59,7 +59,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.Property(user => user.DisplayName)
                 .HasColumnName("display_name")
-                .HasColumnType("text")
+                .HasMaxLength(100)
                 .IsRequired();
 
             entity.Property(user => user.IsGuest)
@@ -80,11 +80,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.Property(session => session.GameId)
                 .HasColumnName("game_id")
-                .HasColumnType("text")
+                .HasMaxLength(64)
                 .IsRequired();
 
             entity.Property(session => session.Status)
                 .HasColumnName("status")
+                .HasMaxLength(20)
                 .HasDefaultValue("waiting")
                 .IsRequired();
 

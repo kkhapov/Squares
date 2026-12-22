@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SquaresBackend.Migrations;
 
 /// <inheritdoc />
-public partial class _20261222095151_InitialCreate : Migration
+public partial class _20261222103649_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -17,7 +17,7 @@ public partial class _20261222095151_InitialCreate : Migration
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
-                display_name = table.Column<string>(type: "text", nullable: false),
+                display_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 is_guest = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true)
             },
             constraints: table =>
@@ -29,9 +29,9 @@ public partial class _20261222095151_InitialCreate : Migration
             name: "game",
             columns: table => new
             {
-                id = table.Column<string>(type: "text", nullable: false),
-                title = table.Column<string>(type: "text", nullable: false),
-                description = table.Column<string>(type: "text", nullable: true),
+                id = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                title = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                description = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                 min_players = table.Column<short>(type: "smallint", nullable: false, defaultValue: (short)2),
                 max_players = table.Column<short>(type: "smallint", nullable: false, defaultValue: (short)2),
                 is_active = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true)
@@ -47,8 +47,8 @@ public partial class _20261222095151_InitialCreate : Migration
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
-                game_id = table.Column<string>(type: "text", nullable: false),
-                status = table.Column<string>(type: "text", nullable: false, defaultValue: "waiting"),
+                game_id = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, defaultValue: "waiting"),
                 game_state = table.Column<JsonDocument>(type: "jsonb", nullable: false, defaultValueSql: "'{}'::jsonb")
             },
             constraints: table =>
