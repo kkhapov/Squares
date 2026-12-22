@@ -1,0 +1,134 @@
+using Microsoft.EntityFrameworkCore;
+using SquaresBackend.Entities;
+
+namespace SquaresBackend;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Game> Games => Set<Game>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<SessionPlayer> SessionPlayers => Set<SessionPlayer>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Game>(entity =>
+        {
+            entity.ToTable("game", table => table.HasCheckConstraint(
+                "ck_game_players",
+                "min_players > 0 AND max_players >= min_players"));
+
+            entity.HasKey(game => game.Id);
+
+            entity.Property(game => game.Id)
+                .HasColumnName("id")
+                .HasColumnType("text");
+
+            entity.Property(game => game.Title)
+                .HasColumnName("title")
+                .HasColumnType("text")
+                .IsRequired();
+
+            entity.Property(game => game.Description)
+                .HasColumnName("description")
+                .HasColumnType("text");
+
+            entity.Property(game => game.MinPlayers)
+                .HasColumnName("min_players")
+                .HasDefaultValue((short)2);
+
+            entity.Property(game => game.MaxPlayers)
+                .HasColumnName("max_players")
+                .HasDefaultValue((short)2);
+
+            entity.Property(game => game.IsActive)
+                .HasColumnName("is_active")
+                .HasDefaultValue(true);
+
+            entity.HasIndex(game => game.IsActive);
+        });
+
+        modelBuilder.Entity<AppUser>(entity =>
+        {
+            entity.ToTable("app_user");
+
+            entity.HasKey(user => user.Id);
+
+            entity.Property(user => user.Id)
+                .HasColumnName("id");
+
+            entity.Property(user => user.DisplayName)
+                .HasColumnName("display_name")
+                .HasColumnType("text")
+                .IsRequired();
+
+            entity.Property(user => user.IsGuest)
+                .HasColumnName("is_guest")
+                .HasDefaultValue(true);
+        });
+
+        modelBuilder.Entity<Session>(entity =>
+        {
+            entity.ToTable("session", table => table.HasCheckConstraint(
+                "ck_session_status",
+                "status IN ('waiting', 'in_progress', 'finished')"));
+
+            entity.HasKey(session => session.Id);
+
+            entity.Property(session => session.Id)
+                .HasColumnName("id");
+
+            entity.Property(session => session.GameId)
+                .HasColumnName("game_id")
+                .HasColumnType("text")
+                .IsRequired();
+
+            entity.Property(session => session.Status)
+                .HasColumnName("status")
+                .HasDefaultValue("waiting")
+                .IsRequired();
+
+            entity.Property(session => session.GameState)
+                .HasColumnName("game_state")
+                .HasColumnType("jsonb")
+                .HasDefaultValueSql("'{}'::jsonb")
+                .IsRequired();
+
+            entity.HasOne<Game>()
+                .WithMany()
+                .HasForeignKey(session => session.GameId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(session => new { session.GameId, session.Status });
+        });
+
+        modelBuilder.Entity<SessionPlayer>(entity =>
+        {
+            entity.ToTable("session_player");
+
+            entity.HasKey(player => new { player.SessionId, player.Seat });
+
+            entity.Property(player => player.SessionId)
+                .HasColumnName("session_id");
+
+            entity.Property(player => player.UserId)
+                .HasColumnName("user_id");
+
+            entity.Property(player => player.Seat)
+                .HasColumnName("seat");
+
+            entity.HasOne<Session>()
+                .WithMany()
+                .HasForeignKey(player => player.SessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(player => player.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(player => new { player.SessionId, player.UserId })
+                .IsUnique();
+        });
+    }
+}
