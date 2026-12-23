@@ -13,14 +13,14 @@ public sealed class UserService
         _db = db;
     }
 
-    public async Task<List<AppUserDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<AppUserDto[]> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var users = await _db.Users
             .AsNoTracking()
             .OrderBy(user => user.Id)
-            .ToListAsync(cancellationToken);
+            .ToArrayAsync(cancellationToken);
 
-        return users.Select(ToDto).ToList();
+        return users.Select(ToDto).ToArray();
     }
 
     public async Task<AppUserDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)

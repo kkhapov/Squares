@@ -13,14 +13,14 @@ public sealed class GameService
         _db = db;
     }
 
-    public async Task<List<GameDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<GameDto[]> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var games = await _db.Games
             .AsNoTracking()
             .OrderBy(game => game.Id)
-            .ToListAsync(cancellationToken);
+            .ToArrayAsync(cancellationToken);
 
-        return games.Select(ToDto).ToList();
+        return games.Select(ToDto).ToArray();
     }
 
     public async Task<GameDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
