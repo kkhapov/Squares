@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SquaresBackend.DTO;
 using SquaresBackend.Entities;
 
 namespace SquaresBackend.Services;
@@ -12,29 +13,43 @@ public sealed class GameService
         _db = db;
     }
 
-    public async Task<List<Game>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<List<GameDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _db.Games
+        var games = await _db.Games
             .AsNoTracking()
             .OrderBy(game => game.Id)
             .ToListAsync(cancellationToken);
+
+        return games.Select(ToDto).ToList();
     }
 
-    public async Task<Game?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+    public async Task<GameDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
-        return await _db.Games
+        var game = await _db.Games
             .AsNoTracking()
-            .FirstOrDefaultAsync(game => game.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        return game is null ? null : ToDto(game);
     }
 
-    public async Task<Game> CreateAsync(Game game, CancellationToken cancellationToken = default)
+    public async Task<GameDto> CreateAsync(GameDto game, CancellationToken cancellationToken = default)
     {
-        _db.Games.Add(game);
+        var entity = new Game
+        {
+            Id = game.Id,
+            Title = game.Title,
+            Description = game.Description,
+            MinPlayers = game.MinPlayers,
+            MaxPlayers = game.MaxPlayers,
+            IsActive = game.IsActive,
+        };
+
+        _db.Games.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
-        return game;
+        return ToDto(entity);
     }
 
-    public async Task<Game?> UpdateAsync(Game game, CancellationToken cancellationToken = default)
+    public async Task<GameDto?> UpdateAsync(GameDto game, CancellationToken cancellationToken = default)
     {
         var existing = await _db.Games
             .FirstOrDefaultAsync(item => item.Id == game.Id, cancellationToken);
@@ -51,7 +66,7 @@ public sealed class GameService
         existing.IsActive = game.IsActive;
 
         await _db.SaveChangesAsync(cancellationToken);
-        return existing;
+        return ToDto(existing);
     }
 
     public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default)
@@ -68,4 +83,14 @@ public sealed class GameService
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    private static GameDto ToDto(Game game) => new()
+    {
+        Id = game.Id,
+        Title = game.Title,
+        Description = game.Description,
+        MinPlayers = game.MinPlayers,
+        MaxPlayers = game.MaxPlayers,
+        IsActive = game.IsActive,
+    };
 }

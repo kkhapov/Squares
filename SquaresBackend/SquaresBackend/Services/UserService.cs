@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SquaresBackend.DTO;
 using SquaresBackend.Entities;
 
 namespace SquaresBackend.Services;
@@ -12,29 +13,40 @@ public sealed class UserService
         _db = db;
     }
 
-    public async Task<List<AppUser>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<List<AppUserDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _db.Users
+        var users = await _db.Users
             .AsNoTracking()
             .OrderBy(user => user.Id)
             .ToListAsync(cancellationToken);
+
+        return users.Select(ToDto).ToList();
     }
 
-    public async Task<AppUser?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<AppUserDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _db.Users
+        var user = await _db.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(user => user.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        return user is null ? null : ToDto(user);
     }
 
-    public async Task<AppUser> CreateAsync(AppUser user, CancellationToken cancellationToken = default)
+    public async Task<AppUserDto> CreateAsync(AppUserDto user, CancellationToken cancellationToken = default)
     {
-        _db.Users.Add(user);
+        var entity = new AppUser
+        {
+            Id = user.Id == Guid.Empty ? Guid.NewGuid() : user.Id,
+            DisplayName = user.DisplayName,
+            IsGuest = user.IsGuest,
+        };
+
+        _db.Users.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
-        return user;
+        return ToDto(entity);
     }
 
-    public async Task<AppUser?> UpdateAsync(AppUser user, CancellationToken cancellationToken = default)
+    public async Task<AppUserDto?> UpdateAsync(AppUserDto user, CancellationToken cancellationToken = default)
     {
         var existing = await _db.Users
             .FirstOrDefaultAsync(item => item.Id == user.Id, cancellationToken);
@@ -48,7 +60,7 @@ public sealed class UserService
         existing.IsGuest = user.IsGuest;
 
         await _db.SaveChangesAsync(cancellationToken);
-        return existing;
+        return ToDto(existing);
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -65,4 +77,11 @@ public sealed class UserService
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    private static AppUserDto ToDto(AppUser user) => new()
+    {
+        Id = user.Id,
+        DisplayName = user.DisplayName,
+        IsGuest = user.IsGuest,
+    };
 }
