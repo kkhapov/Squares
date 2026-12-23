@@ -8,7 +8,7 @@ public sealed class SessionDto
 
     public string GameId { get; set; } = string.Empty;
 
-    public string Status { get; set; } = "waiting";
+    public SessionStatus Status { get; set; } = SessionStatus.Waiting;
 
     public JsonDocument GameState { get; set; } = JsonDocument.Parse("{}");
 }
