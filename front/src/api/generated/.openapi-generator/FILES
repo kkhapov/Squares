@@ -1,0 +1,9 @@
+apis/CheckApi.ts
+apis/LocalApi.ts
+apis/SquaresBackendApi.ts
+apis/index.ts
+docs/CheckApi.md
+docs/LocalApi.md
+docs/SquaresBackendApi.md
+index.ts
+runtime.ts
