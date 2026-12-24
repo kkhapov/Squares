@@ -4,7 +4,7 @@ using SquaresBackend.Entities;
 
 namespace SquaresBackend.Services;
 
-public sealed class GameService
+public sealed class GameService : IGameService
 {
     private readonly AppDbContext _db;
 

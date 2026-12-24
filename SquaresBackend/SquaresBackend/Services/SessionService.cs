@@ -5,7 +5,7 @@ using SquaresBackend.Entities;
 
 namespace SquaresBackend.Services;
 
-public sealed class SessionService
+public sealed class SessionService : ISessionService
 {
     private readonly AppDbContext _db;
 

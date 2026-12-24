@@ -17,9 +17,9 @@ if (!isOpenApiGeneration)
 {
     builder.Services.AddDbContext<AppDbContext>(options =>
         options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres")));
-    builder.Services.AddScoped<GameService>();
-    builder.Services.AddScoped<UserService>();
-    builder.Services.AddScoped<SessionService>();
+    builder.Services.AddScoped<IGameService, GameService>();
+    builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<ISessionService, SessionService>();
 }
 
 var app = builder.Build();
