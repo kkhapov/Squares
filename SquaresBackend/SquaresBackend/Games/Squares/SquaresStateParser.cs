@@ -148,11 +148,7 @@ public static class SquaresStateParser
             {
                 for (var column = piece.X; column < piece.X + piece.Width; column++)
                 {
-                    if (board[row][column] != SquaresState.EmptySeat)
-                    {
-                        throw new JsonException("Squares board pieces overlap.");
-                    }
-
+                    // Pieces are layered from first to last: a later piece overrides earlier cells.
                     board[row][column] = piece.Seat;
                 }
             }

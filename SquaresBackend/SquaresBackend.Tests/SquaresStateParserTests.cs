@@ -191,8 +191,8 @@ public class SquaresStateParserTests
             .WithMessage("*out of board bounds*");
     }
 
-    [Fact(DisplayName = "Rejects overlapping board pieces.")]
-    public void FromJsonDocument_ShouldThrowWhenBoardPiecesOverlap()
+    [Fact(DisplayName = "Lets later overlapping board pieces override earlier ones.")]
+    public void FromJsonDocument_ShouldApplyOverlappingBoardPiecesInOrder()
     {
         using var document = JsonDocument.Parse(
             """
@@ -208,10 +208,13 @@ public class SquaresStateParserTests
             }
             """);
 
-        Action act = () => SquaresStateParser.FromJsonDocument(document);
+        var state = SquaresStateParser.FromJsonDocument(document);
 
-        act.Should().Throw<JsonException>()
-            .WithMessage("*overlap*");
+        state.Board.Should().BeEquivalentTo(new[]
+        {
+            new short[] { 0, 1 },
+            new short[] { -1, -1 },
+        });
     }
 
     [Fact(DisplayName = "Preserves a move after a JSON round trip.")]
@@ -252,7 +255,7 @@ public class SquaresStateParserTests
         });
     }
 
-    [Fact(DisplayName = "Merges adjacent and stacked same-seat pieces during parse -> serialize, reducing the number of board pieces.")]
+    [Fact(DisplayName = "Merges overlapping, adjacent and stacked same-seat pieces during parse -> serialize, reducing the number of board pieces.")]
     public void ParseThenSerialize_ShouldReduceNumberOfBoardPieces()
     {
         using var input = JsonDocument.Parse(
@@ -264,6 +267,7 @@ public class SquaresStateParserTests
                 { "x": 0, "y": 0, "height": 1, "width": 1, "seat": 0 },
                 { "x": 1, "y": 0, "height": 1, "width": 2, "seat": 0 },
                 { "x": 0, "y": 1, "height": 1, "width": 3, "seat": 0 },
+                { "x": 0, "y": 0, "height": 2, "width": 3, "seat": 0 },
                 { "x": 3, "y": 0, "height": 1, "width": 1, "seat": 1 },
                 { "x": 3, "y": 1, "height": 1, "width": 1, "seat": 1 }
               ],
@@ -272,7 +276,7 @@ public class SquaresStateParserTests
             }
             """);
 
-        input.RootElement.GetProperty("board").GetArrayLength().Should().Be(5);
+        input.RootElement.GetProperty("board").GetArrayLength().Should().Be(6);
 
         var state = SquaresStateParser.FromJsonDocument(input);
         using var output = SquaresStateParser.ToJsonDocument(state);
