@@ -10,4 +10,9 @@ public sealed class SquaresRules : IGameRules
     {
         return JsonDocument.Parse("{}");
     }
+
+    public JsonDocument ApplyMove(JsonDocument state, JsonDocument move, short seat)
+    {
+        return JsonDocument.Parse("{}");
+    }
 }
