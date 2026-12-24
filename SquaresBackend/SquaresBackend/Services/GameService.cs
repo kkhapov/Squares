@@ -15,7 +15,7 @@ public sealed class GameService : IGameService
 
     public async Task<GameDto[]> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var games = await _db.Games
+        var games = await _db.GameMetaInfos
             .AsNoTracking()
             .OrderBy(game => game.Id)
             .ToArrayAsync(cancellationToken);
@@ -25,7 +25,7 @@ public sealed class GameService : IGameService
 
     public async Task<GameDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
-        var game = await _db.Games
+        var game = await _db.GameMetaInfos
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
@@ -34,7 +34,7 @@ public sealed class GameService : IGameService
 
     public async Task<GameDto> CreateAsync(GameDto game, CancellationToken cancellationToken = default)
     {
-        var entity = new Game
+        var entity = new GameMetaInfo
         {
             Id = game.Id,
             Title = game.Title,
@@ -44,14 +44,14 @@ public sealed class GameService : IGameService
             IsActive = game.IsActive,
         };
 
-        _db.Games.Add(entity);
+        _db.GameMetaInfos.Add(entity);
         await _db.SaveChangesAsync(cancellationToken);
         return ToDto(entity);
     }
 
     public async Task<GameDto?> UpdateAsync(GameDto game, CancellationToken cancellationToken = default)
     {
-        var existing = await _db.Games
+        var existing = await _db.GameMetaInfos
             .FirstOrDefaultAsync(item => item.Id == game.Id, cancellationToken);
 
         if (existing is null)
@@ -71,7 +71,7 @@ public sealed class GameService : IGameService
 
     public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
-        var existing = await _db.Games
+        var existing = await _db.GameMetaInfos
             .FirstOrDefaultAsync(game => game.Id == id, cancellationToken);
 
         if (existing is null)
@@ -79,12 +79,12 @@ public sealed class GameService : IGameService
             return false;
         }
 
-        _db.Games.Remove(existing);
+        _db.GameMetaInfos.Remove(existing);
         await _db.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    private static GameDto ToDto(Game game) => new()
+    private static GameDto ToDto(GameMetaInfo game) => new()
     {
         Id = game.Id,
         Title = game.Title,

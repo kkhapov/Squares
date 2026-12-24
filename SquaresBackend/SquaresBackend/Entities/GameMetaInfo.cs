@@ -1,6 +1,6 @@
 namespace SquaresBackend.Entities;
 
-public sealed class Game
+public sealed class GameMetaInfo
 {
     public string Id { get; set; } = string.Empty;
 

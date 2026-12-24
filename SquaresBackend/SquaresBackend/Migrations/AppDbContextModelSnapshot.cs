@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224111155_SeedSquaresGame";
+    public override string LastMigrationId => "20261224121938_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -52,7 +52,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("app_user");
             });
 
-        modelBuilder.Entity("SquaresBackend.Entities.Game", b =>
+        modelBuilder.Entity("SquaresBackend.Entities.GameMetaInfo", b =>
             {
                 b.Property<string>("Id")
                     .HasMaxLength(64)
@@ -92,7 +92,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("IsActive");
 
-                b.ToTable("game", t =>
+                b.ToTable("game_meta_info", t =>
                     {
                         t.HasCheckConstraint("ck_game_players", "min_players > 0 AND max_players >= min_players");
                     });
@@ -172,7 +172,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SquaresBackend.Entities.Session", b =>
             {
-                b.HasOne("SquaresBackend.Entities.Game", null)
+                b.HasOne("SquaresBackend.Entities.GameMetaInfo", null)
                     .WithMany()
                     .HasForeignKey("GameId")
                     .OnDelete(DeleteBehavior.Restrict)

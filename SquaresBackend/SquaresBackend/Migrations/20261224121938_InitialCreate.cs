@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SquaresBackend.Migrations;
 
 /// <inheritdoc />
-public partial class _20261222103649_InitialCreate : Migration
+public partial class _20261224121938_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -26,7 +26,7 @@ public partial class _20261222103649_InitialCreate : Migration
             });
 
         migrationBuilder.CreateTable(
-            name: "game",
+            name: "game_meta_info",
             columns: table => new
             {
                 id = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
@@ -38,7 +38,7 @@ public partial class _20261222103649_InitialCreate : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey("PK_game", x => x.id);
+                table.PrimaryKey("PK_game_meta_info", x => x.id);
                 table.CheckConstraint("ck_game_players", "min_players > 0 AND max_players >= min_players");
             });
 
@@ -56,9 +56,9 @@ public partial class _20261222103649_InitialCreate : Migration
                 table.PrimaryKey("PK_session", x => x.id);
                 table.CheckConstraint("ck_session_status", "status IN ('waiting', 'in_progress', 'finished')");
                 table.ForeignKey(
-                    name: "FK_session_game_game_id",
+                    name: "FK_session_game_meta_info_game_id",
                     column: x => x.game_id,
-                    principalTable: "game",
+                    principalTable: "game_meta_info",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Restrict);
             });
@@ -88,9 +88,14 @@ public partial class _20261222103649_InitialCreate : Migration
                     onDelete: ReferentialAction.Cascade);
             });
 
+        migrationBuilder.InsertData(
+            table: "game_meta_info",
+            columns: new[] { "id", "description", "is_active", "max_players", "min_players", "title" },
+            values: new object[] { "squares", null, true, (short)2, (short)2, "Squares" });
+
         migrationBuilder.CreateIndex(
-            name: "IX_game_is_active",
-            table: "game",
+            name: "IX_game_meta_info_is_active",
+            table: "game_meta_info",
             column: "is_active");
 
         migrationBuilder.CreateIndex(
@@ -123,6 +128,6 @@ public partial class _20261222103649_InitialCreate : Migration
             name: "session");
 
         migrationBuilder.DropTable(
-            name: "game");
+            name: "game_meta_info");
     }
 }

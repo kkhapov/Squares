@@ -5,16 +5,16 @@ namespace SquaresBackend;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<Game> Games => Set<Game>();
+    public DbSet<GameMetaInfo> GameMetaInfos => Set<GameMetaInfo>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<SessionPlayer> SessionPlayers => Set<SessionPlayer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Game>(entity =>
+        modelBuilder.Entity<GameMetaInfo>(entity =>
         {
-            entity.ToTable("game", table => table.HasCheckConstraint(
+            entity.ToTable("game_meta_info", table => table.HasCheckConstraint(
                 "ck_game_players",
                 "min_players > 0 AND max_players >= min_players"));
 
@@ -47,7 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.HasIndex(game => game.IsActive);
 
-            entity.HasData(new Game
+            entity.HasData(new GameMetaInfo
             {
                 Id = "squares",
                 Title = "Squares",
@@ -105,7 +105,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasDefaultValueSql("'{}'::jsonb")
                 .IsRequired();
 
-            entity.HasOne<Game>()
+            entity.HasOne<GameMetaInfo>()
                 .WithMany()
                 .HasForeignKey(session => session.GameId)
                 .OnDelete(DeleteBehavior.Restrict);

@@ -13,8 +13,8 @@ using SquaresBackend;
 namespace SquaresBackend.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261222103649_InitialCreate")]
-partial class _20261222103649_InitialCreate
+[Migration("20261224121938_InitialCreate")]
+partial class _20261224121938_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -50,7 +50,7 @@ partial class _20261222103649_InitialCreate
                 b.ToTable("app_user");
             });
 
-        modelBuilder.Entity("SquaresBackend.Entities.Game", b =>
+        modelBuilder.Entity("SquaresBackend.Entities.GameMetaInfo", b =>
             {
                 b.Property<string>("Id")
                     .HasMaxLength(64)
@@ -90,9 +90,19 @@ partial class _20261222103649_InitialCreate
 
                 b.HasIndex("IsActive");
 
-                b.ToTable("game", t =>
+                b.ToTable("game_meta_info", t =>
                     {
                         t.HasCheckConstraint("ck_game_players", "min_players > 0 AND max_players >= min_players");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = "squares",
+                        IsActive = true,
+                        MaxPlayers = (short)2,
+                        MinPlayers = (short)2,
+                        Title = "Squares"
                     });
             });
 
@@ -160,7 +170,7 @@ partial class _20261222103649_InitialCreate
 
         modelBuilder.Entity("SquaresBackend.Entities.Session", b =>
             {
-                b.HasOne("SquaresBackend.Entities.Game", null)
+                b.HasOne("SquaresBackend.Entities.GameMetaInfo", null)
                     .WithMany()
                     .HasForeignKey("GameId")
                     .OnDelete(DeleteBehavior.Restrict)
