@@ -47,6 +47,28 @@
           }
         }
       }
+    },
+    "/session/{gameId}": {
+      "post": {
+        "tags": [
+          "Session"
+        ],
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "tags": [
@@ -55,6 +77,9 @@
     },
     {
       "name": "Local"
+    },
+    {
+      "name": "Session"
     },
     {
       "name": "SquaresBackend"
