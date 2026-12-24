@@ -20,4 +20,15 @@ public static class SquaresStateParser
     {
         return JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(state, Options));
     }
+
+    public static SquaresMove MoveFromJsonDocument(JsonDocument document)
+    {
+        return JsonSerializer.Deserialize<SquaresMove>(document.RootElement, Options)
+            ?? throw new JsonException("Squares move is empty.");
+    }
+
+    public static JsonDocument MoveToJsonDocument(SquaresMove move)
+    {
+        return JsonDocument.Parse(JsonSerializer.SerializeToUtf8Bytes(move, Options));
+    }
 }
