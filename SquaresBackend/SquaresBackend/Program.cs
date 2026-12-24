@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using SquaresBackend;
+using SquaresBackend.Games;
 using SquaresBackend.Services;
 
 var isOpenApiGeneration =
@@ -20,6 +21,8 @@ if (!isOpenApiGeneration)
     builder.Services.AddScoped<IGameService, GameService>();
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<ISessionService, SessionService>();
+
+    builder.Services.AddSingleton<IGameRegistry, GameRegistry>();
 }
 
 var app = builder.Build();

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SquaresBackend.DTO;
+using SquaresBackend.Games;
 using SquaresBackend.Services;
 
 namespace SquaresBackend.Controllers;
@@ -9,10 +10,12 @@ namespace SquaresBackend.Controllers;
 public sealed class SessionController : ControllerBase
 {
     private readonly ISessionService _sessionService;
+    private readonly IGameRegistry _gameRegistry;
 
-    public SessionController(ISessionService sessionService)
+    public SessionController(ISessionService sessionService, IGameRegistry gameRegistry)
     {
         _sessionService = sessionService;
+        _gameRegistry = gameRegistry;
     }
 
     [HttpPost("{gameId}")]
@@ -20,11 +23,18 @@ public sealed class SessionController : ControllerBase
         [FromRoute] string gameId,
         CancellationToken cancellationToken)
     {
+        var rules = _gameRegistry.GetRules()
+            .FirstOrDefault(item => item.GameId == gameId);
+        if (rules is null)
+        {
+            return NotFound();
+        }
+
         var session = new SessionDto
         {
             Id = Guid.NewGuid(),
             GameId = gameId,
-            GameState = X.GetInitialState(),
+            GameState = rules.GetInitialState(),
         };
 
         var created = await _sessionService.CreateAsync(session, cancellationToken);
