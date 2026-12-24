@@ -46,6 +46,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasDefaultValue(true);
 
             entity.HasIndex(game => game.IsActive);
+
+            entity.HasData(new Game
+            {
+                Id = "squares",
+                Title = "Squares",
+                Description = null,
+                MinPlayers = 2,
+                MaxPlayers = 2,
+                IsActive = true,
+            });
         });
 
         modelBuilder.Entity<AppUser>(entity =>

@@ -19,3 +19,15 @@
   display: flex;
   justify-content: center;
 }
+
+.game__right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.game__finish {
+  align-self: center;
+  margin-block: auto;
+  padding: 8px 24px;
+}

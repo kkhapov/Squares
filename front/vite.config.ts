@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/check': 'http://localhost:5027',
+      '/session': 'http://localhost:5027',
     },
   },
 })

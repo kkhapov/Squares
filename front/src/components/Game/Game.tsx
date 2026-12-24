@@ -13,6 +13,22 @@ import type { GameState } from '../../state/gameState.ts'
 import './Game.css'
 
 const cellSize = 64
+const gameId = 'squares'
+
+async function startSession(): Promise<string | null> {
+  try {
+    const response = await fetch(`/session/${gameId}`, { method: 'POST' })
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+
+    const session = (await response.json()) as { id: string }
+    return session.id
+  } catch (error) {
+    console.error('start session failed:', error)
+    return null
+  }
+}
 
 interface TablePosition {
   table: TableModel
@@ -59,7 +75,42 @@ function Game() {
   const [draggedObject, setDraggedObject] = useState<DraggedObject | null>(null)
   const tableElementRef = useRef<HTMLDivElement>(null)
   const activeDragRef = useRef<DraggedObject | null>(null)
+  const sessionPromiseRef = useRef<Promise<string | null> | null>(null)
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [finishing, setFinishing] = useState(false)
   const pointerId = draggedObject?.pointerId
+
+  useEffect(() => {
+    let cancelled = false
+
+    sessionPromiseRef.current ??= startSession()
+    void sessionPromiseRef.current.then((id) => {
+      if (!cancelled) {
+        setSessionId(id)
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function handleFinish() {
+    if (sessionId === null || finishing) return
+
+    setFinishing(true)
+    try {
+      const response = await fetch(`/session/${sessionId}`, { method: 'DELETE' })
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      window.location.assign('/')
+    } catch (error) {
+      console.error('end session failed:', error)
+      setFinishing(false)
+    }
+  }
 
   const getPlacement = useCallback((
     dragged: DraggedObject,
@@ -215,7 +266,17 @@ function Game() {
           />
         </div>
       </Panel>
-      <TurnIndicator currentPlayer={currentPlayer} />
+      <div className="game__right">
+        <TurnIndicator currentPlayer={currentPlayer} />
+        <button
+          type="button"
+          className="game__finish"
+          onClick={handleFinish}
+          disabled={sessionId === null || finishing}
+        >
+          Finish
+        </button>
+      </div>
       {draggedObject && !draggedObject.placement && (
         <div
           aria-hidden="true"

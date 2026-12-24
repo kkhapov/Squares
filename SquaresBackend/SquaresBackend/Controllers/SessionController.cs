@@ -10,11 +10,16 @@ namespace SquaresBackend.Controllers;
 public sealed class SessionController : ControllerBase
 {
     private readonly ISessionService _sessionService;
+    private readonly IGameService _gameService;
     private readonly IGameRegistry _gameRegistry;
 
-    public SessionController(ISessionService sessionService, IGameRegistry gameRegistry)
+    public SessionController(
+        ISessionService sessionService,
+        IGameService gameService,
+        IGameRegistry gameRegistry)
     {
         _sessionService = sessionService;
+        _gameService = gameService;
         _gameRegistry = gameRegistry;
     }
 
@@ -26,6 +31,12 @@ public sealed class SessionController : ControllerBase
         var rules = _gameRegistry.GetRules()
             .FirstOrDefault(item => item.GameId == gameId);
         if (rules is null)
+        {
+            return NotFound();
+        }
+
+        var game = await _gameService.GetByIdAsync(gameId, cancellationToken);
+        if (game is null || !game.IsActive)
         {
             return NotFound();
         }
