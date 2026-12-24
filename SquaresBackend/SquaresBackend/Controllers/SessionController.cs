@@ -40,4 +40,18 @@ public sealed class SessionController : ControllerBase
         var created = await _sessionService.CreateAsync(session, cancellationToken);
         return Created($"/session/{created.Id}", created);
     }
+
+    [HttpDelete("{sessionId:guid}")]
+    public async Task<IActionResult> EndSession(
+        [FromRoute] Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        var deleted = await _sessionService.DeleteAsync(sessionId, cancellationToken);
+        if (!deleted)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+    }
 }
