@@ -1,3 +1,4 @@
+.openapi-generator-ignore
 apis/CheckApi.ts
 apis/LocalApi.ts
 apis/SquaresBackendApi.ts
