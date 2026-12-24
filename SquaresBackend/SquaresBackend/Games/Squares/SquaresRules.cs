@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SquaresBackend.Games;
+namespace SquaresBackend.Games.Squares;
 
 public sealed class SquaresRules : IGameRules
 {
