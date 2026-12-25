@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import TableView from '../TableView/TableView.tsx'
 import { Color } from '../../state/color'
@@ -8,22 +8,32 @@ import Panel from './../common/Panel/Panel'
 import Header from '../common/Header/Header'
 import Footer from '../common/Footer/Footer'
 import TurnIndicator from '../common/TurnIndicator/TurnIndicator'
-import { createGameState, generateObject, recolorTable } from '../../state/gameState.ts'
-import type { GameState } from '../../state/gameState.ts'
+import { Configuration, ResponseError, SessionApi } from '../../api/generated'
+import type { SquaresDeckPiece, SquaresState } from '../../api/generated'
+import { pieceToTable, recolorTable, seatToColor, stateToTable } from '../../state/gameState.ts'
 import './Game.css'
 
 const cellSize = 64
 const gameId = 'squares'
 
-async function startSession(): Promise<string | null> {
+const sessionApi = new SessionApi(new Configuration({ basePath: '' }))
+
+interface SessionStart {
+  id: string
+  gameState: SquaresState
+}
+
+async function startSession(): Promise<SessionStart | null> {
   try {
-    const response = await fetch(`/session/${gameId}`, { method: 'POST' })
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`)
+    const session = await sessionApi.sessionGameIdPost({ gameId })
+    if (!session.id || !session.gameState) {
+      throw new Error('Session response has no id or gameState')
     }
 
-    const session = (await response.json()) as { id: string }
-    return session.id
+    return {
+      id: session.id,
+      gameState: session.gameState as SquaresState,
+    }
   } catch (error) {
     console.error('start session failed:', error)
     return null
@@ -47,46 +57,41 @@ interface DraggedObject {
   placement: TablePosition | null
 }
 
-function placeObject(board: TableModel, placement: TablePosition): TableModel {
-  return {
-    cells: board.cells.map((row, rowIndex) =>
-      row.map((cell, columnIndex) => {
-        const objectRow = rowIndex - placement.row
-        const objectColumn = columnIndex - placement.column
-
-        if (
-          objectRow < 0 ||
-          objectRow >= placement.table.cells.length ||
-          objectColumn < 0 ||
-          objectColumn >= (placement.table.cells[objectRow]?.length ?? 0)
-        ) {
-          return cell
-        }
-
-        return { ...placement.table.cells[objectRow][objectColumn] }
-      }),
-    ),
-  }
-}
-
 function Game() {
-  const [gameState, setGameState] = useState<GameState>(createGameState)
-  const { table, currentPlayer, decks } = gameState
+  const [gameState, setGameState] = useState<SquaresState | null>(null)
   const [draggedObject, setDraggedObject] = useState<DraggedObject | null>(null)
   const tableElementRef = useRef<HTMLDivElement>(null)
   const activeDragRef = useRef<DraggedObject | null>(null)
-  const sessionPromiseRef = useRef<Promise<string | null> | null>(null)
+  const sessionPromiseRef = useRef<Promise<SessionStart | null> | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [finishing, setFinishing] = useState(false)
   const pointerId = draggedObject?.pointerId
+
+  const boardTable = useMemo(
+    () => (gameState ? stateToTable(gameState) : null),
+    [gameState],
+  )
+
+  const currentColor = gameState
+    ? seatToColor[gameState.currentPlayer]
+    : Color.Red
+
+  const deckTables = useMemo(
+    () =>
+      gameState
+        ? (gameState.decks[gameState.currentPlayer] ?? []).map(pieceToTable)
+        : [],
+    [gameState],
+  )
 
   useEffect(() => {
     let cancelled = false
 
     sessionPromiseRef.current ??= startSession()
-    void sessionPromiseRef.current.then((id) => {
-      if (!cancelled) {
-        setSessionId(id)
+    void sessionPromiseRef.current.then((session) => {
+      if (!cancelled && session) {
+        setSessionId(session.id)
+        setGameState(session.gameState)
       }
     })
 
@@ -100,11 +105,7 @@ function Game() {
 
     setFinishing(true)
     try {
-      const response = await fetch(`/session/${sessionId}`, { method: 'DELETE' })
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
-
+      await sessionApi.sessionSessionIdDelete({ sessionId })
       window.location.assign('/')
     } catch (error) {
       console.error('end session failed:', error)
@@ -118,7 +119,7 @@ function Game() {
     clientY: number,
   ): TablePosition | null => {
     const bounds = tableElementRef.current?.getBoundingClientRect()
-    if (!bounds) return null
+    if (!bounds || !boardTable) return null
 
     const pointerIsOverTable =
       clientX >= bounds.left &&
@@ -133,8 +134,8 @@ function Game() {
     const row = Math.round(
       (clientY - dragged.offsetY - bounds.top) / cellSize,
     )
-    const rowCount = table.cells.length
-    const columnCount = table.cells[0]?.length ?? 0
+    const rowCount = boardTable.cells.length
+    const columnCount = boardTable.cells[0]?.length ?? 0
 
     if (
       row < 0 ||
@@ -145,8 +146,8 @@ function Game() {
       return null
     }
 
-    return { table: recolorTable(dragged.table, currentPlayer), row, column }
-  }, [table, currentPlayer])
+    return { table: recolorTable(dragged.table, currentColor), row, column }
+  }, [boardTable, currentColor])
 
   function startDragging(
     sourceTable: TableModel,
@@ -194,32 +195,44 @@ function Game() {
       setDraggedObject(updated)
     }
 
+    async function submitMove(
+      currentSessionId: string,
+      seat: number,
+      piece: SquaresDeckPiece,
+      placement: TablePosition,
+    ) {
+      try {
+        const newState = await sessionApi.sessionSessionIdMovesPost({
+          sessionId: currentSessionId,
+          squaresMove: {
+            seat,
+            x: placement.column,
+            y: placement.row,
+            height: piece.height,
+            width: piece.width,
+          },
+        })
+
+        setGameState(newState)
+      } catch (error) {
+        if (error instanceof ResponseError && error.response.status === 400) {
+          console.error('Bad request: move is not allowed', await error.response.text())
+        } else {
+          console.error('Move request failed:', error)
+        }
+      }
+    }
+
     function finishDragging(event: PointerEvent, shouldPlace: boolean) {
       const current = activeDragRef.current
       if (!current || event.pointerId !== current.pointerId) return
 
-      if (shouldPlace) {
+      if (shouldPlace && sessionId && gameState) {
         const placement = getPlacement(current, event.clientX, event.clientY)
-        if (placement) {
-          const newObject = generateObject()
+        const piece = gameState.decks[gameState.currentPlayer]?.[current.index]
 
-          setGameState((state) => {
-            const nextPlayer =
-              state.currentPlayer === Color.Red ? Color.Blue : Color.Red
-
-            return {
-              ...state,
-              table: placeObject(state.table, placement),
-              currentPlayer: nextPlayer,
-              decks: {
-                ...state.decks,
-                [state.currentPlayer]: state.decks[state.currentPlayer].map(
-                  (item, index) =>
-                    index === current.index ? newObject : item,
-                ),
-              },
-            }
-          })
+        if (placement && piece) {
+          void submitMove(sessionId, gameState.currentPlayer, piece, placement)
         }
       }
 
@@ -244,22 +257,32 @@ function Game() {
       window.removeEventListener('pointerup', handlePointerUp)
       window.removeEventListener('pointercancel', handlePointerCancel)
     }
-  }, [getPlacement, pointerId])
+  }, [getPlacement, pointerId, sessionId, gameState])
+
+  if (gameState === null || boardTable === null) {
+    return (
+      <div className="game">
+        <Header />
+        <Panel>Loading...</Panel>
+        <Footer />
+      </div>
+    )
+  }
 
   return (
-    <div className="game" data-turn={Color[currentPlayer].toLowerCase()}>
+    <div className="game" data-turn={Color[currentColor].toLowerCase()}>
       <Header />
       <Panel>
         <ProposedObjectsView
-          tables={decks[currentPlayer]}
-          color={Color[currentPlayer]}
+          tables={deckTables}
+          color={Color[currentColor]}
           onDragStart={startDragging}
         />
       </Panel>
       <Panel>
         <div className="game__board">
           <TableView
-            table={table}
+            table={boardTable}
             cellSize={cellSize}
             tableRef={tableElementRef}
             preview={draggedObject?.placement}
@@ -267,7 +290,7 @@ function Game() {
         </div>
       </Panel>
       <div className="game__right">
-        <TurnIndicator currentPlayer={currentPlayer} />
+        <TurnIndicator currentPlayer={currentColor} />
         <button
           type="button"
           className="game__finish"
@@ -291,7 +314,7 @@ function Game() {
           <TableView
             table={draggedObject.table}
             cellSize={cellSize}
-            color={Color[currentPlayer]}
+            color={Color[currentColor]}
           />
         </div>
       )}

@@ -1,50 +1,43 @@
-import { Color } from './color.ts'
+﻿import { Color } from './color.ts'
 import type { Table } from './table.ts'
+import type { SquaresDeckPiece, SquaresState } from '../api/generated'
 
-export type PlayerColor = Color.Red | Color.Blue
-
-export const boardSize = 10
-export const deckSize = 3
-
-function randomSize(): number {
-  return 1 + Math.floor(Math.random() * 4)
+export const seatToColor: Record<number, Color> = {
+  0: Color.Red,
+  1: Color.Blue,
 }
 
-function generateEmptyTable(n: number, m: number): Table {
+function createEmptyTable(rows: number, columns: number): Table {
   return {
-    cells: Array.from({ length: n }, () =>
-      Array.from({ length: m }, () => ({ color: Color.White })),
+    cells: Array.from({ length: rows }, () =>
+      Array.from({ length: columns }, () => ({ color: Color.White })),
     ),
   }
 }
 
-export function generateObject(): Table {
-  return generateEmptyTable(randomSize(), randomSize())
+export function stateToTable(state: SquaresState): Table {
+  const rows = state.board.length
+  const columns = state.board[0]?.length ?? 0
+  const table = createEmptyTable(rows, columns)
+
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const color = seatToColor[state.board[row][column]]
+      if (color !== undefined) {
+        table.cells[row][column].color = color
+      }
+    }
+  }
+
+  return table
 }
 
-function generateDeck(): Table[] {
-  return Array.from({ length: deckSize }, () => generateObject())
+export function pieceToTable(piece: SquaresDeckPiece): Table {
+  return createEmptyTable(piece.height, piece.width)
 }
 
 export function recolorTable(table: Table, color: Color): Table {
   return {
     cells: table.cells.map((row) => row.map(() => ({ color }))),
-  }
-}
-
-export interface GameState {
-  table: Table
-  currentPlayer: PlayerColor
-  decks: Record<PlayerColor, Table[]>
-}
-
-export function createGameState(): GameState {
-  return {
-    table: generateEmptyTable(boardSize, boardSize),
-    currentPlayer: Color.Red,
-    decks: {
-      [Color.Red]: generateDeck(),
-      [Color.Blue]: generateDeck(),
-    },
   }
 }

@@ -64,8 +64,25 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              }
+            }
           }
         }
       }
@@ -108,7 +125,34 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SquaresState"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -139,48 +183,155 @@
   },
   "components": {
     "schemas": {
-      "SquaresMove": {
+      "JsonDocument": { },
+      "ProblemDetails": {
         "type": "object",
         "properties": {
-          "seat": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "type": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int16"
+            ]
           },
-          "x": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "title": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int16"
+            ]
           },
-          "y": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "status": {
             "type": [
-              "integer",
-              "string"
+              "null",
+              "integer"
             ],
-            "format": "int16"
+            "format": "int32"
           },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gameId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "gameState": {
+            "$ref": "#/components/schemas/JsonDocument"
+          }
+        }
+      },
+      "SessionStatus": {
+        "type": "integer"
+      },
+      "SquaresDeckPiece": {
+        "required": [
+          "height",
+          "width",
+          "seat"
+        ],
+        "type": "object",
+        "properties": {
           "height": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int16"
           },
           "width": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "integer",
             "format": "int16"
+          },
+          "seat": {
+            "type": "integer",
+            "format": "int16"
+          }
+        }
+      },
+      "SquaresMove": {
+        "required": [
+          "seat",
+          "x",
+          "y",
+          "height",
+          "width"
+        ],
+        "type": "object",
+        "properties": {
+          "seat": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "x": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int16"
+          }
+        }
+      },
+      "SquaresState": {
+        "required": [
+          "board",
+          "currentPlayer",
+          "decks"
+        ],
+        "type": "object",
+        "properties": {
+          "board": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int16"
+              }
+            }
+          },
+          "currentPlayer": {
+            "type": "integer",
+            "format": "int16"
+          },
+          "decks": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SquaresDeckPiece"
+              }
+            }
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       }

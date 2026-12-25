@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SquaresBackend.DTO;
 using SquaresBackend.Games;
 using SquaresBackend.Games.Squares;
@@ -25,6 +25,7 @@ public sealed class SessionController : ControllerBase
     }
 
     [HttpPost("{gameId}")]
+    [ProducesResponseType(typeof(SessionDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> StartSession(
         [FromRoute] string gameId,
         CancellationToken cancellationToken)
@@ -54,6 +55,10 @@ public sealed class SessionController : ControllerBase
     }
 
     [HttpPost("{sessionId:guid}/moves")]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(SquaresState), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> MakeMove(
         [FromRoute] Guid sessionId,
         [FromBody] SquaresMove move,

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace SquaresBackend.Games.Squares;
 
@@ -21,6 +21,11 @@ public sealed class SquaresRules : IGameRules
                 CreateDeck(0),
                 CreateDeck(1),
             ],
+            Scores = new Dictionary<short, int>
+            {
+                [0] = 0,
+                [1] = 0,
+            },
         };
 
         return SquaresStateParser.ToJsonDocument(state);
@@ -53,7 +58,7 @@ public sealed class SquaresRules : IGameRules
 
         var board = gameState.Board;
         var rows = board.Length;
-        var columns = rows == 0 ? 0 : board[0].Length;
+        var columns = board[0].Length;
 
         if (gameMove.Width <= 0
             || gameMove.Height <= 0
@@ -108,6 +113,7 @@ public sealed class SquaresRules : IGameRules
             }
         }
 
+        gameState.Scores = CalculateScores(board);
         deck[deckIndex] = CreatePiece(seat);
         gameState.CurrentPlayer = (short)(1 - seat);
 
@@ -140,15 +146,7 @@ public sealed class SquaresRules : IGameRules
 
     private static bool HasSeat(short[][] board, short seat)
     {
-        foreach (var row in board)
-        {
-            if (row.Any(cell => cell == seat))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return board.Any(row => row.Any(cell => cell == seat));
     }
 
     private static bool CoversCorner(
@@ -192,5 +190,28 @@ public sealed class SquaresRules : IGameRules
             && column >= 0
             && column < board[row].Length
             && board[row][column] == seat;
+    }
+
+    private static Dictionary<short, int> CalculateScores(short[][] board)
+    {
+        var scores = new Dictionary<short, int>();
+
+        for (short seat = 0; seat < SeatsCount; seat++)
+        {
+            scores[seat] = 0;
+        }
+
+        foreach (var row in board)
+        {
+            foreach (var cell in row)
+            {
+                if (cell != SquaresState.EmptySeat)
+                {
+                    scores[cell] = scores.GetValueOrDefault(cell) + 1;
+                }
+            }
+        }
+
+        return scores;
     }
 }

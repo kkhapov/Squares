@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using FluentAssertions;
 using SquaresBackend.Games;
 using SquaresBackend.Games.Squares;
@@ -9,7 +9,7 @@ public class SquaresRulesTests
 {
     private readonly SquaresRules _rules = new();
 
-    [Fact(DisplayName = "Creates an empty 10x10 board with three pieces per player.")]
+    [Fact(DisplayName = "Creates an empty 10x10 board with three pieces per player and zero scores.")]
     public void GetInitialState_ShouldCreateEmptyBoardAndDecks()
     {
         using var document = _rules.GetInitialState();
@@ -19,7 +19,6 @@ public class SquaresRulesTests
         state.Board.Should().OnlyContain(row => row.Length == 10);
         state.Board.SelectMany(row => row)
             .Should().OnlyContain(cell => cell == SquaresState.EmptySeat);
-
         state.CurrentPlayer.Should().Be((short)0);
         state.Decks.Should().HaveCount(2);
 
@@ -31,9 +30,15 @@ public class SquaresRulesTests
                 && piece.Height >= 1 && piece.Height <= 4
                 && piece.Width >= 1 && piece.Width <= 4);
         }
+
+        state.Scores.Should().BeEquivalentTo(new Dictionary<short, int>
+        {
+            [0] = 0,
+            [1] = 0,
+        });
     }
 
-    [Fact(DisplayName = "Places the first piece on the red corner, replaces it in the deck and passes the turn.")]
+    [Fact(DisplayName = "Places the first piece on the red corner, replaces it in the deck, passes the turn and updates the score.")]
     public void ApplyMove_FirstMoveOnRedCorner_ShouldSucceed()
     {
         using var state = CreateState(
@@ -51,6 +56,11 @@ public class SquaresRulesTests
 
         result.Board[0][0].Should().Be((short)0);
         result.CurrentPlayer.Should().Be((short)1);
+        result.Scores.Should().BeEquivalentTo(new Dictionary<short, int>
+        {
+            [0] = 1,
+            [1] = 0,
+        });
         result.Decks[0].Should().HaveCount(3);
         result.Decks[0].Should().OnlyContain(piece =>
             piece.Seat == 0
@@ -58,7 +68,7 @@ public class SquaresRulesTests
             && piece.Width >= 1 && piece.Width <= 4);
     }
 
-    [Fact(DisplayName = "Places the first blue piece on the bottom-right corner.")]
+    [Fact(DisplayName = "Places the first blue piece on the bottom-right corner and updates the score.")]
     public void ApplyMove_FirstMoveOnBlueCorner_ShouldSucceed()
     {
         using var state = CreateState(
@@ -76,6 +86,11 @@ public class SquaresRulesTests
 
         result.Board[2][2].Should().Be((short)1);
         result.CurrentPlayer.Should().Be((short)0);
+        result.Scores.Should().BeEquivalentTo(new Dictionary<short, int>
+        {
+            [0] = 0,
+            [1] = 1,
+        });
     }
 
     [Fact(DisplayName = "Rejects a first move that does not cover the player's corner.")]
@@ -180,7 +195,7 @@ public class SquaresRulesTests
             .WithMessage("*touch*");
     }
 
-    [Fact(DisplayName = "Places a non-first piece that touches the player's cells and passes the turn.")]
+    [Fact(DisplayName = "Places a non-first piece that touches the player's cells and updates the score.")]
     public void ApplyMove_AdjacentToOwnCell_ShouldSucceed()
     {
         var board = EmptyBoard(3, 3);
@@ -202,6 +217,67 @@ public class SquaresRulesTests
         result.Board[0][0].Should().Be((short)0);
         result.Board[1][0].Should().Be((short)0);
         result.CurrentPlayer.Should().Be((short)1);
+        result.Scores.Should().BeEquivalentTo(new Dictionary<short, int>
+        {
+            [0] = 2,
+            [1] = 0,
+        });
+    }
+
+    [Fact(DisplayName = "Counts every newly colored cell in the player's score.")]
+    public void ApplyMove_ShouldAddNewlyColoredCellsToScore()
+    {
+        var board = EmptyBoard(3, 3);
+        board[0][0] = 0;
+
+        using var state = CreateState(
+            board,
+            currentPlayer: 0,
+            decks:
+            [
+                Deck(0, (1, 2)),
+                Deck(1, (1, 1)),
+            ]);
+        using var move = CreateMove(seat: 0, x: 0, y: 1, height: 1, width: 2);
+
+        using var resultDocument = _rules.ApplyMove(state, move, seat: 0);
+        var result = SquaresStateParser.FromJsonDocument(resultDocument);
+
+        result.Scores.Should().BeEquivalentTo(new Dictionary<short, int>
+        {
+            [0] = 3,
+            [1] = 0,
+        });
+    }
+
+    [Fact(DisplayName = "Does not count cells that were already colored in the player's color again.")]
+    public void ApplyMove_OverOwnCells_ShouldNotIncreaseScore()
+    {
+        var board = EmptyBoard(3, 3);
+        board[0][0] = 0;
+        board[0][1] = 0;
+        board[1][0] = 0;
+        board[1][1] = 0;
+
+        using var state = CreateState(
+            board,
+            currentPlayer: 0,
+            decks:
+            [
+                Deck(0, (2, 2)),
+                Deck(1, (1, 1)),
+            ]);
+        using var move = CreateMove(seat: 0, x: 0, y: 0, height: 2, width: 2);
+
+        using var resultDocument = _rules.ApplyMove(state, move, seat: 0);
+        var result = SquaresStateParser.FromJsonDocument(resultDocument);
+
+        result.Board[0][0].Should().Be((short)0);
+        result.Scores.Should().BeEquivalentTo(new Dictionary<short, int>
+        {
+            [0] = 4,
+            [1] = 0,
+        });
     }
 
     [Fact(DisplayName = "Rejects a move made out of turn.")]
@@ -271,6 +347,11 @@ public class SquaresRulesTests
             Board = board,
             CurrentPlayer = currentPlayer,
             Decks = decks,
+            Scores = new Dictionary<short, int>
+            {
+                [0] = 0,
+                [1] = 0,
+            },
         });
     }
 
