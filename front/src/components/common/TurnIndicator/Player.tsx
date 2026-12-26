@@ -1,19 +1,21 @@
-import { Color } from '../../../state/color'
 import Square from '../../Square/Square'
+import { SeatHelper } from '../../../helpers/SeatHelper'
 import './Player.css'
 
 export interface PlayerProps {
-  color: Color
+  seat: number
   active?: boolean
 }
 
-function Player({ color, active = false }: PlayerProps) {
+function Player({ seat, active = false }: PlayerProps) {
+  const color = SeatHelper.color(seat)
+
   return (
     <div className="player">
       <span className="player__marker">
-        {active && <Square height={12} width={12} color={Color[color]} />}
+        {active && <Square height={12} width={12} color={color} />}
       </span>
-      <span>{Color[color]}</span>
+      <span>{color}</span>
     </div>
   )
 }

@@ -1,30 +1,30 @@
 import type { Ref } from 'react'
-import type { Table } from '../../state/table'
-import { Color } from '../../state/color'
+import type { SquaresDeckPiece, SquaresState } from '../../api/generated'
+import { SeatHelper } from '../../helpers/SeatHelper'
 import Square from '../Square/Square.tsx'
+import PieceView from '../PieceView/PieceView.tsx'
 
 interface TablePreview {
-  table: Table
+  piece: SquaresDeckPiece
   row: number
   column: number
 }
 
 export interface TableProps {
-  table: Table
+  state: SquaresState
   cellSize: number
   preview?: TablePreview | null
   tableRef?: Ref<HTMLDivElement>
-  color?: string
 }
 
-function renderCells(table: Table, cellSize: number, color?: string) {
-  return table.cells.map((row, rowIndex) =>
+function renderCells(state: SquaresState, cellSize: number) {
+  return state.board.map((row, rowIndex) =>
     row.map((cell, columnIndex) => (
       <Square
         key={`${rowIndex}-${columnIndex}`}
         height={cellSize}
         width={cellSize}
-        color={color ?? Color[cell.color]}
+        color={SeatHelper.color(cell)}
       />
     )),
   )
@@ -47,15 +47,15 @@ function renderGridOverlay(cellSize: number) {
   )
 }
 
-function renderGrid(table: Table, cellSize: number, color?: string) {
+function renderGrid(state: SquaresState, cellSize: number) {
   return (
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: `repeat(${table.cells[0]?.length ?? 0}, ${cellSize}px)`,
+        gridTemplateColumns: `repeat(${state.board[0]?.length ?? 0}, ${cellSize}px)`,
       }}
     >
-      {renderCells(table, cellSize, color)}
+      {renderCells(state, cellSize)}
     </div>
   )
 }
@@ -63,7 +63,6 @@ function renderGrid(table: Table, cellSize: number, color?: string) {
 function renderPreview(
   placement: TablePreview,
   cellSize: number,
-  color?: string,
 ) {
   return (
     <div
@@ -74,21 +73,16 @@ function renderPreview(
         pointerEvents: 'none',
       }}
     >
-      <TableView
-        table={placement.table}
-        cellSize={cellSize}
-        color={color}
-      />
+      <PieceView piece={placement.piece} cellSize={cellSize} />
     </div>
   )
 }
 
 function TableView({
-  table,
+  state,
   cellSize,
   preview,
   tableRef,
-  color,
 }: TableProps) {
   return (
     <div
@@ -98,8 +92,8 @@ function TableView({
         width: 'fit-content',
       }}
     >
-      {renderGrid(table, cellSize, color)}
-      {preview && renderPreview(preview, cellSize, color)}
+      {renderGrid(state, cellSize)}
+      {preview && renderPreview(preview, cellSize)}
       {renderGridOverlay(cellSize)}
     </div>
   )

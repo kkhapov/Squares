@@ -1,18 +1,24 @@
-import { Color } from '../../../state/color'
 import Panel from '../Panel/Panel'
+import { SeatHelper } from '../../../helpers/SeatHelper'
 import './TurnIndicator.css'
 import Player from "./Player.tsx";
 
 export interface TurnIndicatorProps {
-  currentPlayer: Color
+  currentPlayer: number
 }
 
 function TurnIndicator({ currentPlayer }: TurnIndicatorProps) {
   return (
     <Panel>
       <div className="turn-indicator">
-        <Player color={Color.Red} active={currentPlayer === Color.Red} />
-        <Player color={Color.Blue} active={currentPlayer === Color.Blue} />
+        <Player
+          seat={SeatHelper.RedSeat}
+          active={SeatHelper.isSeat(currentPlayer, SeatHelper.RedSeat)}
+        />
+        <Player
+          seat={SeatHelper.BlueSeat}
+          active={SeatHelper.isSeat(currentPlayer, SeatHelper.BlueSeat)}
+        />
       </div>
     </Panel>
   )

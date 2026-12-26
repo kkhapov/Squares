@@ -1,8 +1,6 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import TableView from '../TableView/TableView.tsx'
-import { Color } from '../../state/color'
-import type { Table as TableModel } from '../../state/table'
 import ProposedObjectsView from '../ProposedObjectsView/ProposedObjectsView.tsx'
 import Panel from './../common/Panel/Panel'
 import Header from '../common/Header/Header'
@@ -10,7 +8,8 @@ import Footer from '../common/Footer/Footer'
 import TurnIndicator from '../common/TurnIndicator/TurnIndicator'
 import { Configuration, ResponseError, SessionApi } from '../../api/generated'
 import type { SquaresDeckPiece, SquaresState } from '../../api/generated'
-import { pieceToTable, recolorTable, seatToColor, stateToTable } from '../../state/gameState.ts'
+import { SeatHelper } from '../../helpers/SeatHelper'
+import PieceView from '../PieceView/PieceView.tsx'
 import './Game.css'
 
 const cellSize = 64
@@ -41,13 +40,13 @@ async function startSession(): Promise<SessionStart | null> {
 }
 
 interface TablePosition {
-  table: TableModel
+  piece: SquaresDeckPiece
   row: number
   column: number
 }
 
 interface DraggedObject {
-  table: TableModel
+  piece: SquaresDeckPiece
   index: number
   pointerId: number
   clientX: number
@@ -67,22 +66,7 @@ function Game() {
   const [finishing, setFinishing] = useState(false)
   const pointerId = draggedObject?.pointerId
 
-  const boardTable = useMemo(
-    () => (gameState ? stateToTable(gameState) : null),
-    [gameState],
-  )
-
-  const currentColor = gameState
-    ? seatToColor[gameState.currentPlayer]
-    : Color.Red
-
-  const deckTables = useMemo(
-    () =>
-      gameState
-        ? (gameState.decks[gameState.currentPlayer] ?? []).map(pieceToTable)
-        : [],
-    [gameState],
-  )
+  const currentSeat = gameState?.currentPlayer ?? SeatHelper.RedSeat
 
   useEffect(() => {
     let cancelled = false
@@ -119,7 +103,7 @@ function Game() {
     clientY: number,
   ): TablePosition | null => {
     const bounds = tableElementRef.current?.getBoundingClientRect()
-    if (!bounds || !boardTable) return null
+    if (!bounds || !gameState) return null
 
     const pointerIsOverTable =
       clientX >= bounds.left &&
@@ -134,23 +118,23 @@ function Game() {
     const row = Math.round(
       (clientY - dragged.offsetY - bounds.top) / cellSize,
     )
-    const rowCount = boardTable.cells.length
-    const columnCount = boardTable.cells[0]?.length ?? 0
+    const rowCount = gameState.board.length
+    const columnCount = gameState.board[0]?.length ?? 0
 
     if (
       row < 0 ||
       column < 0 ||
-      row + dragged.table.cells.length > rowCount ||
-      column + (dragged.table.cells[0]?.length ?? 0) > columnCount
+      row + dragged.piece.height > rowCount ||
+      column + dragged.piece.width > columnCount
     ) {
       return null
     }
 
-    return { table: recolorTable(dragged.table, currentColor), row, column }
-  }, [boardTable, currentColor])
+    return { piece: dragged.piece, row, column }
+  }, [gameState])
 
   function startDragging(
-    sourceTable: TableModel,
+    sourcePiece: SquaresDeckPiece,
     sourceIndex: number,
     event: ReactPointerEvent<HTMLDivElement>,
   ) {
@@ -159,11 +143,8 @@ function Game() {
     event.preventDefault()
 
     const bounds = event.currentTarget.getBoundingClientRect()
-    const draggedTable: TableModel = {
-      cells: sourceTable.cells.map((row) => row.map((cell) => ({ ...cell }))),
-    }
     const drag: DraggedObject = {
-      table: draggedTable,
+      piece: sourcePiece,
       index: sourceIndex,
       pointerId: event.pointerId,
       clientX: event.clientX,
@@ -229,10 +210,9 @@ function Game() {
 
       if (shouldPlace && sessionId && gameState) {
         const placement = getPlacement(current, event.clientX, event.clientY)
-        const piece = gameState.decks[gameState.currentPlayer]?.[current.index]
 
-        if (placement && piece) {
-          void submitMove(sessionId, gameState.currentPlayer, piece, placement)
+        if (placement) {
+          void submitMove(sessionId, gameState.currentPlayer, current.piece, placement)
         }
       }
 
@@ -259,7 +239,7 @@ function Game() {
     }
   }, [getPlacement, pointerId, sessionId, gameState])
 
-  if (gameState === null || boardTable === null) {
+  if (gameState === null) {
     return (
       <div className="game">
         <Header />
@@ -270,19 +250,18 @@ function Game() {
   }
 
   return (
-    <div className="game" data-turn={Color[currentColor].toLowerCase()}>
+    <div className="game" data-turn={SeatHelper.dataTurn(currentSeat)}>
       <Header />
       <Panel>
         <ProposedObjectsView
-          tables={deckTables}
-          color={Color[currentColor]}
+          pieces={gameState.decks[gameState.currentPlayer] ?? []}
           onDragStart={startDragging}
         />
       </Panel>
       <Panel>
         <div className="game__board">
           <TableView
-            table={boardTable}
+            state={gameState}
             cellSize={cellSize}
             tableRef={tableElementRef}
             preview={draggedObject?.placement}
@@ -290,7 +269,7 @@ function Game() {
         </div>
       </Panel>
       <div className="game__right">
-        <TurnIndicator currentPlayer={currentColor} />
+        <TurnIndicator currentPlayer={currentSeat} />
         <button
           type="button"
           className="game__finish"
@@ -311,11 +290,7 @@ function Game() {
             pointerEvents: 'none',
           }}
         >
-          <TableView
-            table={draggedObject.table}
-            cellSize={cellSize}
-            color={Color[currentColor]}
-          />
+          <PieceView piece={draggedObject.piece} cellSize={cellSize} />
         </div>
       )}
       <Footer />

@@ -1,33 +1,31 @@
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import type { Table } from '../../state/table'
-import TableView from '../TableView/TableView.tsx'
+import type { SquaresDeckPiece } from '../../api/generated'
+import PieceView from '../PieceView/PieceView.tsx'
 
 export interface ProposedObjectsViewProps {
-  tables: Table[]
-  color: string
+  pieces: SquaresDeckPiece[]
   gap?: number
   onDragStart: (
-    table: Table,
+    piece: SquaresDeckPiece,
     index: number,
     event: ReactPointerEvent<HTMLDivElement>,
   ) => void
 }
 
 function ProposedObjectsView({
-  tables,
-  color,
+  pieces,
   gap = 16,
   onDragStart,
 }: ProposedObjectsViewProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap }}>
-      {tables.map((table, tableIndex) => (
+      {pieces.map((piece, pieceIndex) => (
         <div
-          key={tableIndex}
-          onPointerDown={(event) => onDragStart(table, tableIndex, event)}
+          key={pieceIndex}
+          onPointerDown={(event) => onDragStart(piece, pieceIndex, event)}
           style={{ width: 'fit-content', touchAction: 'none' }}
         >
-          <TableView table={table} cellSize={32} color={color} />
+          <PieceView piece={piece} cellSize={32} />
         </div>
       ))}
     </div>
